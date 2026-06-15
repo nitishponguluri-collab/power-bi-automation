@@ -1,3 +1,9 @@
+# Microsoft Entra ID (formerly Azure AD) authentication
+# Use service principal (client credentials) for all unattended automation
+# Never use username/password for production workloads
+# Rotate client secrets every 90 days or use certificate-based auth for higher security
+# Docs: https://learn.microsoft.com/en-us/power-bi/developer/embedded/embed-service-principal
+
 import os
 import time
 from typing import Optional
@@ -59,7 +65,7 @@ class PowerBIAuth:
                 f"Error: {error}\n"
                 f"Description: {description}\n"
                 f"Verify that CLIENT_ID, CLIENT_SECRET, and TENANT_ID are correct and that "
-                f"the service principal has the required Power BI API permissions in Azure AD."
+                f"the service principal has the required Power BI API permissions in Microsoft Entra ID (formerly Azure AD)."
             )
 
         expires_in = result.get("expires_in", 3600)

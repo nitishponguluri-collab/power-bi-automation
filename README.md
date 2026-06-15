@@ -334,6 +334,17 @@ power-bi-automation/
 
 ---
 
+## June 2026 Compatibility Notes
+
+- **Authentication**: Uses Microsoft Entra ID (formerly Azure AD) service principal authentication via MSAL
+- **API**: Power BI REST API v1.0 — all endpoints current as of June 2026
+- **Refresh API**: Uses enhanced async refresh endpoint (POST /groups/{groupId}/datasets/{datasetId}/refreshes)
+- **Token management**: MSAL handles token caching and refresh automatically — no manual token renewal needed
+- **Security**: Store CLIENT_SECRET in Azure Key Vault for production — never in .env files committed to git
+- **Alternative library**: Consider `pbipy` (pip install pbipy) as a higher-level wrapper over the raw requests used here
+
+---
+
 ## License
 
 MIT
