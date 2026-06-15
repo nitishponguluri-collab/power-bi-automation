@@ -1,0 +1,38 @@
+# Credentials and secrets — never commit these
+.env
+config/config.yaml
+
+# Power BI binary files
+*.pbix
+
+# Script output directories
+output/
+logs/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

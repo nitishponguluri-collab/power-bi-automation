@@ -1,0 +1,121 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      report_ids:
+        description: "Comma-separated report IDs to deploy (leave blank for config-defined list)"
+        required: false
+        default: ""
+
+jobs:
+  validate:
+    name: Validate & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest tests/ -v --tb=short
+
+  approve:
+    name: Manual Approval — Production Deploy
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: production          # Requires a "production" environment with required reviewers in repo settings
+      url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Awaiting approval
+        run: echo "Deployment approved. Proceeding to production."
+
+  deploy:
+    name: Deploy to Production
+    needs: approve
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run deployment pipeline
+        env:
+          CLIENT_ID: ${{ secrets.POWERBI_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.POWERBI_CLIENT_SECRET }}
+          TENANT_ID: ${{ secrets.POWERBI_TENANT_ID }}
+          WORKSPACE_ID: ${{ secrets.POWERBI_WORKSPACE_ID }}
+        run: |
+          python -c "
+          import os, sys, json
+          sys.path.insert(0, '.')
+          from src.pipelines.deploy_to_production import deploy_to_production
+          import yaml
+
+          with open('config/config.yaml') as f:
+              config = yaml.safe_load(f)
+
+          workspaces = config['workspaces']
+          dev_id  = workspaces['dev']['id']
+          prod_id = workspaces['production']['id']
+
+          input_ids = '${{ github.event.inputs.report_ids }}'
+          if input_ids.strip():
+              report_ids = [r.strip() for r in input_ids.split(',')]
+          else:
+              report_ids = [r['id'] for r in config.get('datasets', [])]
+
+          result = deploy_to_production(dev_id, prod_id, report_ids)
+          print(json.dumps(result, indent=2))
+
+          if result['status'] != 'success':
+              sys.exit(1)
+          "
+
+      - name: Upload deployment state artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-state-${{ github.run_id }}
+          path: output/deployment_state.json
+
+      - name: Notify Slack on success
+        if: success()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -s -X POST "$SLACK_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "{\"text\": \":white_check_mark: Power BI deployment to production SUCCEEDED. Run: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|#${{ github.run_id }}>\"}"
+
+      - name: Notify Slack on failure
+        if: failure()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -s -X POST "$SLACK_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "{\"text\": \":red_circle: Power BI deployment to production FAILED and was rolled back. Run: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|#${{ github.run_id }}>\"}"

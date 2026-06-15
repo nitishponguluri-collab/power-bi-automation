@@ -1,0 +1,74 @@
+# =============================================================================
+# Power BI Automation — Configuration
+# Copy this file to config/config.yaml and fill in your values.
+# config/config.yaml is in .gitignore — never commit real workspace IDs.
+# =============================================================================
+
+workspaces:
+  dev:
+    id: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+    name: "Analytics Dev"
+  staging:
+    id: "yyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy"
+    name: "Analytics Staging"
+  production:
+    id: "zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz"
+    name: "Analytics Production"
+
+datasets:
+  - name: "Sales Dashboard Dataset"
+    id: "dataset-id-1"
+    workspace: "production"
+    refresh_schedule: "06:00"        # UTC — used by bulk_refresh.py
+    notify_on_failure: true
+
+  - name: "Finance KPIs Dataset"
+    id: "dataset-id-2"
+    workspace: "production"
+    refresh_schedule: "06:30"
+    notify_on_failure: true
+
+  - name: "HR Analytics Dataset"
+    id: "dataset-id-3"
+    workspace: "staging"
+    refresh_schedule: "07:00"
+    notify_on_failure: false
+
+reports:
+  export_formats:
+    - PDF
+    - PPTX
+  distribution_email:
+    - executive-team@example.com
+    - analytics-team@example.com
+  scheduled_exports:
+    - report_id: "report-id-1"
+      workspace: "production"
+      name: "Weekly Sales Report"
+      format: PDF
+      output_dir: "output/reports"
+    - report_id: "report-id-2"
+      workspace: "production"
+      name: "Monthly Finance Summary"
+      format: PPTX
+      output_dir: "output/reports"
+
+deployment:
+  source_workspace: "dev"
+  target_workspace: "production"
+  validate_after_deploy: true
+  rollback_on_failure: true
+
+logging:
+  level: INFO                        # DEBUG | INFO | WARNING | ERROR
+  log_file: "logs/powerbi_automation.log"
+  rotation: "10 MB"
+  retention: "30 days"
+  format: "{time:YYYY-MM-DD HH:mm:ss} | {level} | {name} | {message}"
+
+api:
+  base_url: "https://api.powerbi.com/v1.0/myorg"
+  max_retries: 3
+  retry_backoff_seconds: 60
+  export_poll_interval_seconds: 5
+  refresh_timeout_minutes: 60

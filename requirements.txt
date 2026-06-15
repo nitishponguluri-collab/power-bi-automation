@@ -1,0 +1,9 @@
+requests==2.31.0
+msal==1.26.0
+pyyaml==6.0.1
+python-dotenv==1.0.0
+pandas==2.1.4
+schedule==1.2.1
+pytest==7.4.3
+pytest-mock==3.12.0
+loguru==0.7.2
